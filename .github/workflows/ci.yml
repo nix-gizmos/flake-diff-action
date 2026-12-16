@@ -10,9 +10,15 @@ on:
 permissions:
   contents: read
 
+# The Cachix token and signing key are secrets of the `cachix` environment,
+# which only main and v* tags may deploy from. A job gets them on a push,
+# never on a pull request: a PR runs its own copy of this file, so a
+# condition here would not keep them from it, and what a PR builds is not
+# reviewed yet. Pull requests read the public cache and push nothing.
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -30,6 +36,7 @@ jobs:
   # the comment script against fixture reports, and --version.
   test:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
@@ -67,6 +74,7 @@ jobs:
   # Exercise it on every push instead.
   release-check:
     runs-on: ubuntu-26.04
+    environment: ${{ github.event_name == 'push' && 'cachix' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,6 +94,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [lint, test]
     runs-on: ubuntu-26.04
+    environment: cachix
     permissions:
       contents: write
     steps:
